@@ -177,7 +177,7 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: 'INTERNAL'
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
       KAFKA_LOG_DIRS: '/var/lib/kafka/data'
-      CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qg'
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:?Set KAFKA_CLUSTER_ID in .env}
       KAFKA_OPTS: "-javaagent:/opt/jmx-exporter/jmx_prometheus_javaagent-1.7.0.jar=9404:/etc/kafka/jmx-exporter-config.yml"
     healthcheck:
       test:
@@ -211,7 +211,7 @@ services:
   kafka-connect:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: kafka-connect/Dockerfile
     depends_on:
       kafka:
         condition: service_healthy
