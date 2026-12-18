@@ -9,7 +9,7 @@ set -eu
 KAFKA_CONNECT_URL="${KAFKA_CONNECT_URL:-http://localhost:8083}"
 CONNECT_TIMEOUT_SECONDS="${CONNECT_TIMEOUT_SECONDS:-120}"
 
-SCRIPT_DIRECTORY="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIRECTORY="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 REPOSITORY_ROOT="$(dirname "$SCRIPT_DIRECTORY")"
 
 wait_for_connect() {

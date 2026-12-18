@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SCRIPT_DIRECTORY="$(
-  CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd
+  CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd
 )"
 
 INFRA_ROOT="$(dirname "$SCRIPT_DIRECTORY")"

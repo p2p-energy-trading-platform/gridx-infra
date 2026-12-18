@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    name: Validate Docker Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Validate docker-compose.yml
+        run: docker compose --env-file .env.example config --quiet
+
+  prometheus:
+    name: Validate Prometheus config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      # The real token is git-ignored, but promtool fails if the file is missing.
+      - name: Create placeholder MinIO token
+        run: echo "placeholder" > monitoring/prometheus/minio-token
+
+      # Uses the Prometheus image from docker-compose.yml so versions stay in step.
+      - name: Check config and alert rules
+        run: |
+          image="$(docker compose --env-file .env.example config --format json \
+            | jq -er '.services.prometheus.image')"
+
+          docker run --rm \
+            -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            --entrypoint promtool \
+            "$image" \
+            check config /etc/prometheus/prometheus.yml
+
+  json:
+    name: Validate JSON
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Parse every JSON file
+        run: |
+          status=0
+
+          while IFS= read -r -d '' file; do
+            if ! jq empty "$file"; then
+              echo "::error file=${file}::Invalid JSON"
+              status=1
+            fi
+          done < <(git ls-files -z '*.json')
+
+          exit "$status"
+
+  shellcheck:
+    name: Lint shell scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Run ShellCheck
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck
+
+  hadolint:
+    name: Lint Dockerfiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Run Hadolint
+        run: |
+          git ls-files -z '*Dockerfile*' | xargs -0 \
+            docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            hadolint/hadolint:v2.17.0 hadolint
+
+  gitleaks:
+    name: Scan for secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --verbose --no-banner

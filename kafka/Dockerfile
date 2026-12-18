@@ -6,6 +6,7 @@ ADD --checksum=sha256:0ad843261c567d1924a017d542e14c40f2afff523d940c25ee000742fd
 
 USER root
 RUN chmod 644 /opt/jmx-exporter/jmx_prometheus_javaagent-1.7.0.jar
-USER appuser
+# appuser
+USER 1000
 
 COPY kafka/jmx-exporter-config.yml /etc/kafka/jmx-exporter-config.yml
