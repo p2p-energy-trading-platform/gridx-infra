@@ -7,7 +7,7 @@ MINIO_URL="${MINIO_URL:-http://localhost:9000}"
 
 # Same project name as `task infra-up` and the workspace root compose file,
 # so the script finds the running containers from any directory.
-SCRIPT_DIRECTORY="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIRECTORY="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 export COMPOSE_FILE="${COMPOSE_FILE:-$(dirname "$SCRIPT_DIRECTORY")/docker-compose.yml}"
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-gridx-infrastructure}"
 
