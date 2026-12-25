@@ -148,6 +148,8 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_AUTH_SERVICE_ACCESS_KEY: ${MINIO_AUTH_SERVICE_ACCESS_KEY:-}
       MINIO_AUTH_SERVICE_SECRET_KEY: ${MINIO_AUTH_SERVICE_SECRET_KEY:-}
+      MINIO_ARCHIVE_ACCESS_KEY: ${MINIO_ARCHIVE_ACCESS_KEY:-}
+      MINIO_ARCHIVE_SECRET_KEY: ${MINIO_ARCHIVE_SECRET_KEY:-}
     volumes:
       - ./:/workspace:ro
     working_dir: /workspace
@@ -194,6 +196,21 @@ services:
     networks:
       - gridx-infra-network
     restart: unless-stopped
+
+  market-topic-init:
+    image: gridx-kafka-jmx:7.7.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_CANDLE_TOPIC: ${KAFKA_CANDLE_TOPIC:-market-candles}
+    volumes:
+      - ./:/workspace:ro
+    entrypoint: ["/bin/sh", "/workspace/scripts/init-market-topics.sh"]
+    networks:
+      - gridx-infra-network
+    restart: "no"
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest

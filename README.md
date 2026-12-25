@@ -120,3 +120,24 @@ MinIO stores the actual objects, while application services can store object key
 | `gridx/+/+/heartbeat` | `iot.heartbeats` | `mqtt-heartbeat-source` |
 
 Kafka Connect subscribes to Mosquitto using the two MQTT source connectors. MQTT payloads are written to Kafka as raw bytes, and the original MQTT topic becomes the Kafka record key.
+## Market Candle Archive Infrastructure
+
+The `minio-init` service provisions the private `gridx-market-candles`
+bucket and the restricted `market-candle-archive` policy.
+
+Configure `MINIO_ARCHIVE_ACCESS_KEY` and `MINIO_ARCHIVE_SECRET_KEY`
+in the local infrastructure environment.
+
+The archive identity can list the archive bucket and read/write objects
+under `candles/v1/`. It cannot delete objects or access unrelated buckets.
+
+The `market-topic-init` service provisions the `market-candles` Kafka
+topic with unlimited time and size retention and without log compaction.
+
+Retention must not be reduced before archive recovery and coverage
+verification are completed. Monitor storage growth.
+
+The local development Kafka broker uses PLAINTEXT transport.
+Production deployments require appropriately restricted Kafka access
+and secured transport.
+

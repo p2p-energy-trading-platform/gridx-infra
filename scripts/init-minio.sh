@@ -55,4 +55,30 @@ else
   echo "WARNING: Auth Service credentials are missing; user provisioning skipped."
 fi
 
+ARCHIVE_BUCKET="gridx-market-candles"
+ARCHIVE_POLICY="market-candle-archive"
+
+mc mb --ignore-existing "local/${ARCHIVE_BUCKET}"
+mc anonymous set none "local/${ARCHIVE_BUCKET}"
+
+if [ -n "${MINIO_ARCHIVE_ACCESS_KEY:-}" ] ||
+   [ -n "${MINIO_ARCHIVE_SECRET_KEY:-}" ]; then
+
+  : "${MINIO_ARCHIVE_ACCESS_KEY:?Archive access key required}"
+  : "${MINIO_ARCHIVE_SECRET_KEY:?Archive secret key required}"
+
+  mc admin policy create local "$ARCHIVE_POLICY" \
+    "${POLICY_DIRECTORY}/${ARCHIVE_POLICY}-policy.json"
+
+  if ! mc admin user info local "$MINIO_ARCHIVE_ACCESS_KEY" >/dev/null 2>&1; then
+    mc admin user add local \
+      "$MINIO_ARCHIVE_ACCESS_KEY" "$MINIO_ARCHIVE_SECRET_KEY"
+  fi
+
+  mc admin policy attach local "$ARCHIVE_POLICY" \
+    --user "$MINIO_ARCHIVE_ACCESS_KEY"
+else
+  echo "WARNING: Archive credentials missing; user provisioning skipped."
+fi
+
 echo "MinIO initialization complete"
