@@ -91,4 +91,3 @@ screenshots and committed configuration.
 - The updated archive deployment reported zero Kafka lag and
   zero backlog age.
 - Both new Grafana panels displayed the expected idle values.
-
