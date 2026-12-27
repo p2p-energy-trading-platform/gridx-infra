@@ -120,6 +120,25 @@ groups:
         annotations:
           summary: "Candle archive operation failed"
 
+      - alert: MarketArchiveBacklogOld
+        expr: |
+          archive_backlog_oldest_seconds{job="market-candle-archive"} > 300
+          and
+          archive_backlog_age_available{job="market-candle-archive"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Oldest pending candle archive record exceeds five minutes"
+
+      - alert: MarketArchiveBacklogAgeUnavailable
+        expr: archive_backlog_age_available{job="market-candle-archive"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Candle archive backlog age cannot be measured"
+
   - name: gridx-market-websocket
     rules:
       - alert: GatewayAbnormalWebSocketClosures

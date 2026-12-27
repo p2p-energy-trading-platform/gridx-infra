@@ -158,3 +158,59 @@ tests:
       - eval_time: 3m
         alertname: MarketServiceScrapeUnavailable
         exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'archive_backlog_oldest_seconds{job="market-candle-archive"}'
+        values: '360x6 0x2'
+      - series: 'archive_backlog_age_available{job="market-candle-archive"}'
+        values: '1x9'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogOld
+        exp_alerts:
+          - exp_labels:
+              job: market-candle-archive
+              severity: warning
+            exp_annotations:
+              summary: "Oldest pending candle archive record exceeds five minutes"
+
+      - eval_time: 8m
+        alertname: MarketArchiveBacklogOld
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'archive_backlog_age_available{job="market-candle-archive"}'
+        values: '0x6'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogAgeUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: market-candle-archive
+              severity: warning
+            exp_annotations:
+              summary: "Candle archive backlog age cannot be measured"
+
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogOld
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'archive_backlog_oldest_seconds{job="market-candle-archive"}'
+        values: '0x6'
+      - series: 'archive_backlog_age_available{job="market-candle-archive"}'
+        values: '1x6'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogOld
+        exp_alerts: []
+
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogAgeUnavailable
+        exp_alerts: []
