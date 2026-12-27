@@ -120,3 +120,33 @@ MinIO stores the actual objects, while application services can store object key
 | `gridx/+/+/heartbeat` | `iot.heartbeats` | `mqtt-heartbeat-source` |
 
 Kafka Connect subscribes to Mosquitto using the two MQTT source connectors. MQTT payloads are written to Kafka as raw bytes, and the original MQTT topic becomes the Kafka record key.
+## Market ticker database permissions
+
+The market ticker service owns the `market_data` schema and its
+application tables.
+
+The AI service receives schema usage but no automatic read or write
+permissions on market tables. Any required access must be granted
+explicitly for approved tables or views.
+
+Existing AI permissions on `iot_data` are unchanged.
+
+### Existing database volumes
+
+Database initialization scripts run only when PostgreSQL initializes
+a new data directory. Updating the bootstrap does not automatically
+revoke permissions on existing volumes.
+
+Before rollout, verify existing market table grants and default
+privileges. Remove unauthorized grants through a reviewed database
+permission change without resetting the volume.
+
+### Development verification
+
+Verified against an existing GridX database and a disposable
+TimescaleDB instance using the ticker migration image:
+
+- All eight market tables created successfully.
+- AI read, insert, update and delete access denied on market tables.
+- Existing AI read/write grants on IoT tables preserved.
+- No shared database or Kafka data modified.
