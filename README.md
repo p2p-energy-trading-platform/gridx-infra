@@ -120,3 +120,7 @@ MinIO stores the actual objects, while application services can store object key
 | `gridx/+/+/heartbeat` | `iot.heartbeats` | `mqtt-heartbeat-source` |
 
 Kafka Connect subscribes to Mosquitto using the two MQTT source connectors. MQTT payloads are written to Kafka as raw bytes, and the original MQTT topic becomes the Kafka record key.
+### Market ticker monitoring runbook
+
+See the [Market Ticker Monitoring and Recovery Runbook](monitoring/runbooks/market-ticker.md)
+for alert investigation, archive recovery and monitoring verification.

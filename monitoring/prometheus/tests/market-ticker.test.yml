@@ -1,0 +1,216 @@
+rule_files:
+  - ../alerts/market-ticker.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'ticker_consumer_lag{job="market-ticker",partition="0"}'
+        values: '1200x6'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MarketTickerConsumerLagHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Market ticker Kafka backlog is high"
+
+  - interval: 1m
+    input_series:
+      - series: 'ticker_consumer_lag{job="market-ticker",partition="0",instance="replica-1"}'
+        values: '600x6'
+      - series: 'ticker_consumer_lag{job="market-ticker",partition="0",instance="replica-2"}'
+        values: '600x6'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MarketTickerConsumerLagHigh
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'ticker_quarantine_total{job="market-ticker",stage="identity"}'
+        values: '0 0 1 1 1 1'
+
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MarketTickerQuarantineDetected
+        exp_alerts:
+          - exp_labels:
+              stage: identity
+              severity: warning
+            exp_annotations:
+              summary: "Trade records have been quarantined"
+
+  - interval: 1m
+    input_series:
+      - series: 'ticker_overdue_oldest_seconds{job="market-ticker"}'
+        values: '90x6'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MarketTickerCloseDelayed
+        exp_alerts:
+          - exp_labels:
+              job: market-ticker
+              severity: warning
+            exp_annotations:
+              summary: "Market candle finalization is delayed"
+
+  - interval: 1m
+    input_series:
+      - series: 'ticker_live_healthy{job="market-ticker"}'
+        values: '0 0 0 0 1 1'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MarketTickerLivePublisherUnhealthy
+        exp_alerts:
+          - exp_labels:
+              job: market-ticker
+              severity: critical
+            exp_annotations:
+              summary: "Live candle publisher is unhealthy"
+
+      - eval_time: 5m
+        alertname: MarketTickerLivePublisherUnhealthy
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'ticker_outbox_oldest_seconds{job="market-ticker"}'
+        values: '180x6'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MarketTickerOutboxBacklogOld
+        exp_alerts:
+          - exp_labels:
+              job: market-ticker
+              severity: warning
+            exp_annotations:
+              summary: "Closed candle publication is delayed"
+
+  - interval: 1m
+    input_series:
+      - series: 'archive_operations_total{job="market-candle-archive",stage="store",result="error"}'
+        values: '0 0 1 1 1 1'
+
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MarketArchiveOperationFailed
+        exp_alerts:
+          - exp_labels:
+              stage: store
+              severity: warning
+            exp_annotations:
+              summary: "Candle archive operation failed"
+
+  - interval: 1m
+    input_series:
+      - series: 'gateway_ws_closes_total{job="api-gateway",code="1006"}'
+        values: '0+5x6'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: GatewayAbnormalWebSocketClosures
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Elevated abnormal WebSocket disconnections"
+
+  - interval: 1m
+    input_series:
+      - series: 'gateway_ws_closes_total{job="api-gateway",code="1000"}'
+        values: '0+50x6'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: GatewayAbnormalWebSocketClosures
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'up{job="market-candle-archive",required="true"}'
+        values: '0x6'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MarketServiceScrapeUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: market-candle-archive
+              required: "true"
+              severity: critical
+            exp_annotations:
+              summary: "Required market service metrics endpoint is unavailable"
+
+  - interval: 1m
+    input_series:
+      - series: 'up{job="market-candle-archive",required="false"}'
+        values: '0x6'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MarketServiceScrapeUnavailable
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'archive_backlog_oldest_seconds{job="market-candle-archive"}'
+        values: '360x6 0x2'
+      - series: 'archive_backlog_age_available{job="market-candle-archive"}'
+        values: '1x9'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogOld
+        exp_alerts:
+          - exp_labels:
+              job: market-candle-archive
+              severity: warning
+            exp_annotations:
+              summary: "Oldest pending candle archive record exceeds five minutes"
+
+      - eval_time: 8m
+        alertname: MarketArchiveBacklogOld
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'archive_backlog_age_available{job="market-candle-archive"}'
+        values: '0x6'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogAgeUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: market-candle-archive
+              severity: warning
+            exp_annotations:
+              summary: "Candle archive backlog age cannot be measured"
+
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogOld
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'archive_backlog_oldest_seconds{job="market-candle-archive"}'
+        values: '0x6'
+      - series: 'archive_backlog_age_available{job="market-candle-archive"}'
+        values: '1x6'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogOld
+        exp_alerts: []
+
+      - eval_time: 6m
+        alertname: MarketArchiveBacklogAgeUnavailable
+        exp_alerts: []

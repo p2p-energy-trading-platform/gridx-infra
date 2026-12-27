@@ -1,0 +1,160 @@
+groups:
+  - name: gridx-market-ticker
+    rules:
+      - alert: MarketTickerConsumerLagHigh
+        expr: sum(max by (partition) (ticker_consumer_lag{job="market-ticker"})) > 1000
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Market ticker Kafka backlog is high"
+
+      - alert: MarketTickerLagUnavailable
+        expr: ticker_consumer_lag_available{job="market-ticker"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Market ticker consumer lag cannot be measured"
+
+      - alert: MarketTickerQuarantineDetected
+        expr: sum by (stage) (increase(ticker_quarantine_total{job="market-ticker"}[5m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Trade records have been quarantined"
+
+      - alert: MarketTickerOffsetErrors
+        expr: increase(ticker_offset_errors_total{job="market-ticker"}[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ticker Kafka offset acknowledgement failed"
+
+      - alert: MarketTickerCloseDelayed
+        expr: ticker_overdue_oldest_seconds{job="market-ticker"} > 60
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Market candle finalization is delayed"
+
+      - alert: MarketTickerBacklogUnavailable
+        expr: ticker_db_backlog_available{job="market-ticker"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database backlog measurements are unavailable"
+
+      - alert: MarketTickerLivePublisherUnhealthy
+        expr: ticker_live_healthy{job="market-ticker"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Live candle publisher is unhealthy"
+
+      - alert: MarketTickerLiveBacklogOld
+        expr: ticker_live_pending_oldest_seconds{job="market-ticker"} > 60
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Live candle updates are delayed"
+
+      - alert: MarketTickerOutboxBacklogOld
+        expr: ticker_outbox_oldest_seconds{job="market-ticker"} > 120
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Closed candle publication is delayed"
+
+      - alert: MarketTickerOutboxAgeUnknown
+        expr: ticker_outbox_unknown_age{job="market-ticker"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pending outbox revisions have unknown enqueue times"
+
+      - alert: MarketTickerHistoryLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(ticker_history_seconds_bucket{job="market-ticker",code="OK"}[5m])
+            )
+          ) > 0.5
+          and
+          sum(increase(ticker_history_seconds_count{job="market-ticker",code="OK"}[5m])) >= 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Market candle history p95 latency exceeds threshold"
+
+  - name: gridx-market-archive
+    rules:
+      - alert: MarketArchiveConsumerLagHigh
+        expr: sum(max by (partition) (archive_consumer_lag{job="market-candle-archive"})) > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Candle archive Kafka backlog is high"
+
+      - alert: MarketArchiveLagUnavailable
+        expr: archive_consumer_lag_available{job="market-candle-archive"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Archive consumer lag cannot be measured"
+
+      - alert: MarketArchiveOperationFailed
+        expr: sum by (stage) (increase(archive_operations_total{job="market-candle-archive",result="error"}[5m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Candle archive operation failed"
+
+      - alert: MarketArchiveBacklogOld
+        expr: |
+          archive_backlog_oldest_seconds{job="market-candle-archive"} > 300
+          and
+          archive_backlog_age_available{job="market-candle-archive"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Oldest pending candle archive record exceeds five minutes"
+
+      - alert: MarketArchiveBacklogAgeUnavailable
+        expr: archive_backlog_age_available{job="market-candle-archive"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Candle archive backlog age cannot be measured"
+
+  - name: gridx-market-websocket
+    rules:
+      - alert: GatewayAbnormalWebSocketClosures
+        expr: |
+          sum(increase(gateway_ws_closes_total{job="api-gateway",code=~"1006|1009|1011|1012|1013"}[5m])) > 10
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated abnormal WebSocket disconnections"
+
+  - name: gridx-market-availability
+    rules:
+      - alert: MarketServiceScrapeUnavailable
+        expr: up{job=~"market-ticker|market-candle-archive|api-gateway",required="true"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Required market service metrics endpoint is unavailable"
