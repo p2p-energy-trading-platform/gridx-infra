@@ -146,16 +146,15 @@ The script is transactional and idempotent.
 
 ### Deployment
 
-For fresh databases, the script runs during initialization.
-Reapply it after the market ticker migrations create the candles table.
+For fresh databases, the script runs during initialization, before
+the candles table exists. Run it again after the market ticker
+migrations, so the AI service gets read access to candles:
 
-For existing databases, execute it explicitly as an authorized
-database administrator:
+    ./scripts/apply-market-permissions.sh
 
-    docker exec -i "$TIMESCALE_CONTAINER" psql -X -U "$DB_ADMIN" -d "$DB_NAME" -v ON_ERROR_STOP=1 < init-scripts/timescaledb/02-market-permissions.sql
-
-Set the variables to the actual container, administrator role
-and database name.
+Use the same command for existing databases. It runs the script inside
+the `timescaledb` container as the database administrator from `.env`.
+Set `TIMESCALE_SERVICE` if the Compose service has a different name.
 
 Do not delete database volumes to apply permissions.
 
