@@ -120,33 +120,59 @@ MinIO stores the actual objects, while application services can store object key
 | `gridx/+/+/heartbeat` | `iot.heartbeats` | `mqtt-heartbeat-source` |
 
 Kafka Connect subscribes to Mosquitto using the two MQTT source connectors. MQTT payloads are written to Kafka as raw bytes, and the original MQTT topic becomes the Kafka record key.
+
 ## Market ticker database permissions
 
-The market ticker service owns the `market_data` schema and its
-application tables.
+The market ticker service owns the market_data schema.
 
-The AI service receives schema usage but no automatic read or write
-permissions on market tables. Any required access must be granted
-explicitly for approved tables or views.
+The AI forecasting service receives:
 
-Existing AI permissions on `iot_data` are unchanged.
+- Schema usage and read-only access to candles.
+- No access to private market tables.
+- No market table write or schema creation privileges.
+- No default execution privileges on market-owned routines.
 
-### Existing database volumes
+Existing AI permissions on iot_data remain unchanged.
 
-Database initialization scripts run only when PostgreSQL initializes
-a new data directory. Updating the bootstrap does not automatically
-revoke permissions on existing volumes.
+### Permission reconciliation
 
-Before rollout, verify existing market table grants and default
-privileges. Remove unauthorized grants through a reviewed database
-permission change without resetting the volume.
+The script is located at
+`init-scripts/timescaledb/02-market-permissions.sql`.
+
+It removes legacy broad grants, restricts routine execution and
+prevents automatic access to future market tables.
+
+The script is transactional and idempotent.
+
+### Deployment
+
+For fresh databases, the script runs during initialization.
+Reapply it after the market ticker migrations create the candles table.
+
+For existing databases, execute it explicitly as an authorized
+database administrator:
+
+    docker exec -i "$TIMESCALE_CONTAINER" psql -X -U "$DB_ADMIN" -d "$DB_NAME" -v ON_ERROR_STOP=1 < init-scripts/timescaledb/02-market-permissions.sql
+
+Set the variables to the actual container, administrator role
+and database name.
+
+Do not delete database volumes to apply permissions.
 
 ### Development verification
 
-Verified against an existing GridX database and a disposable
-TimescaleDB instance using the ticker migration image:
+- Fresh database initialization and ticker migrations passed.
+- AI read-only candle access verified.
+- Private market tables and routines protected.
+- Legacy permissions successfully reconciled.
+- SECURITY DEFINER function execution denied.
+- Future table and routine permissions restricted.
+- Repeated reconciliation succeeded.
+- Existing database records preserved.
+- IoT read/write permissions unchanged.
 
-- All eight market tables created successfully.
-- AI read, insert, update and delete access denied on market tables.
-- Existing AI read/write grants on IoT tables preserved.
-- No shared database or Kafka data modified.
+All tests used disposable TimescaleDB containers.
+No shared GridX databases were modified.
+
+The candles table is the proposed forecasting read allowlist.
+Additional table requirements must be confirmed with the AI team.
