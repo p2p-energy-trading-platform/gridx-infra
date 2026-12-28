@@ -120,3 +120,58 @@ MinIO stores the actual objects, while application services can store object key
 | `gridx/+/+/heartbeat` | `iot.heartbeats` | `mqtt-heartbeat-source` |
 
 Kafka Connect subscribes to Mosquitto using the two MQTT source connectors. MQTT payloads are written to Kafka as raw bytes, and the original MQTT topic becomes the Kafka record key.
+
+## Market ticker database permissions
+
+The market ticker service owns the market_data schema.
+
+The AI forecasting service receives:
+
+- Schema usage and read-only access to candles.
+- No access to private market tables.
+- No market table write or schema creation privileges.
+- No default execution privileges on market-owned routines.
+
+Existing AI permissions on iot_data remain unchanged.
+
+### Permission reconciliation
+
+The script is located at
+`init-scripts/timescaledb/02-market-permissions.sql`.
+
+It removes legacy broad grants, restricts routine execution and
+prevents automatic access to future market tables.
+
+The script is transactional and idempotent.
+
+### Deployment
+
+For fresh databases, the script runs during initialization, before
+the candles table exists. Run it again after the market ticker
+migrations, so the AI service gets read access to candles:
+
+    ./scripts/apply-market-permissions.sh
+
+Use the same command for existing databases. It runs the script inside
+the `timescaledb` container as the database administrator from `.env`.
+Set `TIMESCALE_SERVICE` if the Compose service has a different name.
+
+Do not delete database volumes to apply permissions.
+
+### Development verification
+
+- Fresh database initialization and ticker migrations passed.
+- AI read-only candle access verified.
+- Private market tables and routines protected.
+- Legacy permissions successfully reconciled.
+- SECURITY DEFINER function execution denied.
+- Future table and routine permissions restricted.
+- Repeated reconciliation succeeded.
+- Existing database records preserved.
+- IoT read/write permissions unchanged.
+
+All tests used disposable TimescaleDB containers.
+No shared GridX databases were modified.
+
+The candles table is the proposed forecasting read allowlist.
+Additional table requirements must be confirmed with the AI team.

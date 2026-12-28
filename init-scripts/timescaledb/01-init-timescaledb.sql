@@ -51,13 +51,9 @@ END $$;
 -- 6. Cross-Schema Privileges for the AI Forecasting Engine Engine
 DO $$
 BEGIN
-    -- Grant read/write access to market_data schema
+    -- Keep market tables private by default.
+    -- Grant explicit table access only for approved AI requirements.
     EXECUTE format('GRANT USAGE ON SCHEMA market_data TO %I', sys_env('AI_SERVICE_USER'));
-    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA market_data TO %I', sys_env('AI_SERVICE_USER'));
-    EXECUTE format(
-        'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA market_data GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I',
-        sys_env('MARKET_TICKER_SERVICE_USER'), sys_env('AI_SERVICE_USER')
-    );
 
     -- Grant read/write access to iot_data schema
     EXECUTE format('GRANT USAGE ON SCHEMA iot_data TO %I', sys_env('AI_SERVICE_USER'));
